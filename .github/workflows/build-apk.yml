@@ -62,6 +62,16 @@ jobs:
           ./gradlew --version
           ./gradlew --no-daemon --console=plain --stacktrace assembleDebug 2>&1 | tee build.log
 
+      # Proves the output is a real, installable APK rather than just a file that
+      # exists: aapt2 must be able to parse the manifest out of it.
+      - name: Report APK details
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          ls -lh "$APK"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          "$BUILD_TOOLS/aapt2" dump badging "$APK" | head -n 3 \
+            | sed -e 's/%/%25/g' -e 's/\r//g' -e 's/.*/::notice title=APK built::&/'
+
       # The raw log archive is not always reachable, so also publish the failure
       # as check-run annotations, which are readable through the checks API.
       # Annotation messages must have %, CR and LF escaped.
