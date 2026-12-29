@@ -2,7 +2,7 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    android:background="@color/camera_background">
 
     <androidx.camera.view.PreviewView
         android:id="@+id/previewView"
@@ -10,13 +10,14 @@
         android:layout_height="match_parent" />
 
     <TextView
+        android:id="@+id/tvTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="40dp"
-        android:text="📸 AI 4K Camera"
-        android:textColor="#FFD700"
+        android:text="@string/title_camera"
+        android:textColor="@color/camera_accent"
         android:textSize="22sp"
         android:textStyle="bold" />
 
@@ -28,6 +29,7 @@
         android:layout_centerHorizontal="true"
         android:layout_marginBottom="60dp"
         android:background="@android:color/white"
+        android:contentDescription="@string/action_capture"
         android:text="📸"
         android:textSize="32sp" />
 

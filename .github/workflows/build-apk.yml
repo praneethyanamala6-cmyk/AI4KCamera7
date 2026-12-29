@@ -1,0 +1,156 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # GitHub-hosted runners already ship the Android SDK with ANDROID_HOME set,
+      # so there is nothing to install. Point AGP at it explicitly and fail early
+      # with a clear message if it is somehow missing.
+      - name: Locate Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            echo "::error::No Android SDK found. ANDROID_HOME='${ANDROID_HOME:-}' ANDROID_SDK_ROOT='${ANDROID_SDK_ROOT:-}'"
+            exit 1
+          fi
+          echo "sdk.dir=$SDK" >> local.properties
+          {
+            echo "ANDROID_HOME=$SDK"
+            echo "ANDROID_SDK_ROOT=$SDK"
+          } >> "$GITHUB_ENV"
+          echo "Using Android SDK at: $SDK"
+          echo "--- platforms ---";    ls "$SDK/platforms"
+          echo "--- build-tools ---";  ls "$SDK/build-tools"
+
+      - name: Verify Gradle wrapper checksum
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        id: build
+        run: |
+          set -o pipefail
+          ./gradlew --version
+          ./gradlew --no-daemon --console=plain --stacktrace assembleDebug 2>&1 | tee build.log
+
+      # Proves the output is a real, installable APK rather than just a file that
+      # exists: aapt2 must be able to parse the manifest out of it.
+      - name: Report APK details
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          ls -lh "$APK"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          "$BUILD_TOOLS/aapt2" dump badging "$APK" \
+            | grep -E "^(package|application-label|launchable-activity|sdkVersion|minSdkVersion|targetSdkVersion):" \
+            | sed -e 's/%/%25/g' -e 's/\r//g' -e 's/.*/::notice title=APK built::&/'
+
+      # The raw log archive is not always reachable, so also publish the failure
+      # as check-run annotations, which are readable through the checks API.
+      # Annotation messages must have %, CR and LF escaped.
+      - name: Publish build errors as annotations
+        if: always()
+        run: |
+          emit() {
+            # one annotation per input line, escaped for the workflow-command syntax
+            sed -e 's/%/%25/g' -e 's/\r//g' \
+                -e 's/.*/::error title=APK build::&/' | head -n 25
+          }
+          if [ ! -f build.log ]; then
+            echo "no build.log was produced — the build step did not start" | emit
+            exit 0
+          fi
+          {
+            echo "=== gradle / jvm ==="
+            grep -E "^Gradle |^JVM |^Kotlin |^Launcher " build.log | head -n 6
+            echo "=== kotlin / aapt errors ==="
+            grep -nE "^e: |error:|AAPT|A problem occurred|Execution failed for task" build.log | head -n 12
+            echo "=== gradle failure block ==="
+            sed -n '/FAILURE: Build failed/,/^BUILD FAILED/p' build.log | head -n 30
+          } | cut -c1-320 | awk '!seen[$0]++' | emit
+
+      - name: Publish build log to summary
+        if: always()
+        run: |
+          {
+            echo "### Gradle build result: \`${{ steps.build.outcome }}\`"
+            if [ -f build.log ]; then
+              echo '#### Errors'
+              echo '```'
+              grep -nE "error:|^e: |FAILED|FAILURE|What went wrong|Exception|Caused by|Execution failed" build.log | head -n 60
+              echo '```'
+              echo '#### Log tail'
+              echo '```'
+              tail -n 220 build.log
+              echo '```'
+            else
+              echo "No \`build.log\` was produced — the build step did not start."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI4KCamera-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Attach APK to GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: AI4KCamera-debug-apk
+          path: apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: AI4KCamera ${{ github.ref_name }}
+          files: apk/*.apk
+          generate_release_notes: true

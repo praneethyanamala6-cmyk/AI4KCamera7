@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AI 4K Camera</string>
+
+    <string name="title_camera">AI 4K Camera</string>
+    <string name="action_capture">Capture</string>
+    <string name="mode_photo">Photo</string>
+    <string name="mode_video">Video</string>
+
+    <string name="toast_photo_saved">4K photo saved to DCIM/AI4KCamera</string>
+    <string name="toast_video_saved">4K video saved to DCIM/AI4KCamera</string>
+    <string name="toast_photo_mode">Photo mode</string>
+    <string name="toast_video_mode">4K video mode</string>
+    <string name="toast_audio_permission">Microphone permission is needed to record sound</string>
+    <string name="toast_camera_permission">Camera permission is required to take photos</string>
+    <string name="toast_camera_not_ready">Camera is not ready yet</string>
+    <string name="toast_capture_error">Capture failed: %1$s</string>
+    <string name="toast_video_error">Video recording failed (code %1$d)</string>
+</resources>
