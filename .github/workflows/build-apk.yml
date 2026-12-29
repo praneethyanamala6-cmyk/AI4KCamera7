@@ -56,14 +56,41 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace assembleDebug
-
-      - name: Report APK details
+        id: build
         run: |
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          ls -lh "$APK"
-          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
-          "$BUILD_TOOLS/aapt2" dump badging "$APK" | head -n 3
+          set -o pipefail
+          ./gradlew --version
+          ./gradlew --no-daemon --console=plain --stacktrace assembleDebug 2>&1 | tee build.log
+
+      # Surface the failure inline in the PR/run summary so the error is readable
+      # without downloading the raw log archive.
+      - name: Publish build log to summary
+        if: always()
+        run: |
+          {
+            echo "### Gradle build result: \`${{ steps.build.outcome }}\`"
+            if [ -f build.log ]; then
+              echo '#### Errors'
+              echo '```'
+              grep -nE "error:|^e: |FAILED|FAILURE|What went wrong|Exception|Caused by|Execution failed" build.log | head -n 60
+              echo '```'
+              echo '#### Log tail'
+              echo '```'
+              tail -n 220 build.log
+              echo '```'
+            else
+              echo "No \`build.log\` was produced — the build step did not start."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
