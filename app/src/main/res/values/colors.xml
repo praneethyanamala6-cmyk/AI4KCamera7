@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0B2545</color>
+    <color name="camera_background">#000000</color>
+    <color name="camera_accent">#FFD700</color>
+    <color name="camera_lens">#14335C</color>
+</resources>

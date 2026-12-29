@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive-icon foreground (API 26+). Generated to match mipmap-*/ic_launcher.png.
+     Glyph stays inside the 66dp/108dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M43.20,28.08H64.80A4.32,4.32 0 0 1 69.12,32.40V35.64A4.32,4.32 0 0 1 64.80,39.96H43.20A4.32,4.32 0 0 1 38.88,35.64V32.40A4.32,4.32 0 0 1 43.20,28.08Z" />
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M30.24,36.72H77.76A10.80,10.80 0 0 1 88.56,47.52V75.60A10.80,10.80 0 0 1 77.76,86.40H30.24A10.80,10.80 0 0 1 19.44,75.60V47.52A10.80,10.80 0 0 1 30.24,36.72Z" />
+    <path
+        android:fillColor="#0B2545"
+        android:pathData="M32.40,61.56A21.60,21.60 0 1 0 75.60,61.56A21.60,21.60 0 1 0 32.40,61.56Z" />
+    <path
+        android:fillColor="#14335C"
+        android:pathData="M38.34,61.56A15.66,15.66 0 1 0 69.66,61.56A15.66,15.66 0 1 0 38.34,61.56Z" />
+    <path
+        android:fillColor="#FFE066"
+        android:pathData="M42.12,54.54A4.86,4.86 0 1 0 51.84,54.54A4.86,4.86 0 1 0 42.12,54.54Z" />
+</vector>
