@@ -69,7 +69,7 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           ls -lh "$APK"
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
-          "$BUILD_TOOLS/aapt2" dump badging "$APK" | head -n 3 \
+          "$BUILD_TOOLS/aapt2" dump badging "$APK" | head -n 4 \
             | sed -e 's/%/%25/g' -e 's/\r//g' -e 's/.*/::notice title=APK built::&/'
 
       # The raw log archive is not always reachable, so also publish the failure
