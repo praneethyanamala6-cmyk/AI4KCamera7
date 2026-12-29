@@ -62,8 +62,30 @@ jobs:
           ./gradlew --version
           ./gradlew --no-daemon --console=plain --stacktrace assembleDebug 2>&1 | tee build.log
 
-      # Surface the failure inline in the PR/run summary so the error is readable
-      # without downloading the raw log archive.
+      # The raw log archive is not always reachable, so also publish the failure
+      # as check-run annotations, which are readable through the checks API.
+      # Annotation messages must have %, CR and LF escaped.
+      - name: Publish build errors as annotations
+        if: always()
+        run: |
+          emit() {
+            # one annotation per input line, escaped for the workflow-command syntax
+            sed -e 's/%/%25/g' -e 's/\r//g' \
+                -e 's/.*/::error title=APK build::&/' | head -n 25
+          }
+          if [ ! -f build.log ]; then
+            echo "no build.log was produced — the build step did not start" | emit
+            exit 0
+          fi
+          {
+            echo "=== gradle / jvm ==="
+            grep -E "^Gradle |^JVM |^Kotlin |^Launcher " build.log | head -n 6
+            echo "=== kotlin / aapt errors ==="
+            grep -nE "^e: |error:|AAPT|A problem occurred|Execution failed for task" build.log | head -n 12
+            echo "=== gradle failure block ==="
+            sed -n '/FAILURE: Build failed/,/^BUILD FAILED/p' build.log | head -n 30
+          } | cut -c1-320 | awk '!seen[$0]++' | emit
+
       - name: Publish build log to summary
         if: always()
         run: |
